@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body { background: #1c1c1c; color: white; text-align: center; font-family: 'Segoe UI', sans-serif; overflow: hidden; }
+        .wheel-container { position: relative; width: 300px; height: 300px; margin: 50px auto; }
+        #wheel { width: 100%; height: 100%; border-radius: 50%; border: 5px solid #444; transition: transform 4s cubic-bezier(0.1, 0, 0.2, 1); }
+        .pointer { position: absolute; top: -20px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 30px solid #ff0000; z-index: 10; }
+        button { padding: 15px 40px; font-size: 18px; font-weight: bold; background: #0088cc; color: white; border: none; border-radius: 50px; margin-top: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+        button:active { transform: scale(0.95); }
+    </style>
+</head>
+<body>
+    <div class="wheel-container">
+        <div class="pointer"></div>
+        <canvas id="wheel" width="300" height="300"></canvas>
+    </div>
+    <button id="spinBtn">ÇEVİR (20 TL)</button>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand(); 
+
+        const canvas = document.getElementById('wheel');
+        const ctx = canvas.getContext('2d');
+        const prizes = ["0", "50", "0", "100", "0", "20", "0", "200"];
+        const colors = ["#E74C3C", "#9B59B6", "#3498DB", "#27AE60", "#F1C40F", "#E67E22", "#95A5A6", "#1ABC9C"];
+        
+        function drawWheel() {
+            const arc = (2 * Math.PI) / prizes.length;
+            for (let i = 0; i < prizes.length; i++) {
+                ctx.fillStyle = colors[i];
+                ctx.beginPath(); ctx.moveTo(150, 150);
+                ctx.arc(150, 150, 150, i * arc, (i + 1) * arc); ctx.fill();
+                ctx.save(); ctx.translate(150, 150); ctx.rotate(i * arc + arc / 2);
+                ctx.fillStyle = "white"; ctx.font = "bold 16px Arial"; ctx.fillText(prizes[i], 80, 5);
+                ctx.restore();
+            }
+        }
+        drawWheel();
+
+        let currentRotation = 0;
+        document.getElementById('spinBtn').onclick = () => {
+            const spinDeg = Math.floor(Math.random() * 360) + 3600; // 10 tur döner
+            currentRotation += spinDeg;
+            canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+            setTimeout(() => {
+                const actualDeg = currentRotation % 360;
+                const index = Math.floor(((360 - actualDeg % 360) % 360) / 45);
+                const win = parseInt(prizes[index]);
+                
+                // Bot'a sonucu gönder ve ekranı kapat
+                tg.sendData(JSON.stringify({win: win}));
+                tg.close();
+            }, 4500);
+        };
+    </script>
+</body>
+</html>
